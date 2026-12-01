@@ -176,8 +176,8 @@ The same routing works in a terminal: `npx tsx scripts/cli.ts "402 43rd Ave"`
 | Suite | Covers | Latest count |
 |---|---|---|
 | pytest | normalization, graph building and invariants, place and name rules, split parks, asset budgets | 117 passed |
-| Vitest | decoding, routing, snapping, search, URL state, golden queries on real data, components, worker, sub-path | 156 passed |
-| Playwright | the main flows on desktop and phone sizes, the `/doorstep/` build, accessibility checks, screenshots | 42 passed |
+| Vitest | decoding, routing, snapping, search, URL state, golden queries on real data, components, worker, sub-path | 159 passed |
+| Playwright | the main flows on desktop and phone sizes, the `/doorstep/` build, accessibility checks, screenshots | 50 passed |
 
 ```bash
 (cd pipeline && .venv/bin/pytest -q)     # after ./pipeline/run.sh

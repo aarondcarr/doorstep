@@ -57,7 +57,9 @@ test('stairs off and on', async ({ page }) => {
   ] as const) {
     await page.getByRole('switch', { name: 'Avoid stairs' }).setChecked(avoid);
     await expect.poll(() => minutes(page, 'gym')).toEqual([expected]);
-    await page.getByRole('button', { name: /^Gym from A/ }).click();
+    // A second tap would close the details, so open them only once.
+    const gym = page.getByRole('button', { name: /^Gym from A/ });
+    if ((await gym.getAttribute('aria-expanded')) !== 'true') await gym.click();
     await toTable(page, 'tr[data-errand="coffee"]');
     await shot(page, name);
   }
@@ -69,4 +71,12 @@ test('a walking path', async ({ page }) => {
   await toTable(page);
   await expect(page.locator('.map')).toHaveAttribute('data-path', 'true');
   await shot(page, 'path');
+});
+
+test('place details', async ({ page }) => {
+  await tryExample(page);
+  await page.getByRole('button', { name: /^Grocery from A/ }).click();
+  await expect(page.getByRole('region', { name: 'Selected place' })).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator('.map')).toHaveAttribute('data-path', 'true');
+  await shot(page, 'details');
 });

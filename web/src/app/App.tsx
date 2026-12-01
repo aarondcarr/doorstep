@@ -5,7 +5,7 @@ import type { Match } from '../core/search';
 import { encodeState, MAX_ORIGINS, type AppState, type Origin } from '../core/url';
 import { CompareTable, type CellRef } from './CompareTable';
 import { EXAMPLES } from './examples';
-import { ERRAND_LABELS, minutesText, paceText, PACE_LABELS } from './format';
+import { ERRAND_LABELS, paceText, PACE_LABELS } from './format';
 import { Icon } from './icons';
 import type { MapProps } from './mapProps';
 import { initialState, saveErrands } from './prefs';
@@ -238,10 +238,9 @@ export function App({ createBackend, MapView }: Props) {
   };
 
   const closeDetail = (byKeyboard: boolean) => {
-    // Keyboard users go back to the cell the panel came from; focusing it keeps
-    // its walk drawn, as focus does anywhere in the table.
-    if (byKeyboard) document.querySelector<HTMLElement>('.cell[aria-pressed="true"]')?.focus();
-    else setHovered(null);
+    // Keyboard users are back on the cell, and focus keeps its walk drawn, as
+    // it does anywhere in the table. A pointer close clears it.
+    if (!byKeyboard) setHovered(null);
     setSelected(null);
   };
 
@@ -364,6 +363,7 @@ export function App({ createBackend, MapView }: Props) {
                 selected={selected}
                 onFocus={show}
                 onSelect={select}
+                onClose={closeDetail}
                 onHover={setHovered}
                 onNext={next}
               />
@@ -379,43 +379,6 @@ export function App({ createBackend, MapView }: Props) {
                 </>
               )}
             </p>
-
-            {selected && detail?.option && (
-              <aside className="detail" aria-label="Selected place">
-                <button
-                  type="button"
-                  className="close"
-                  aria-label="Close selected place"
-                  // detail is 0 when Enter or Space pressed the button.
-                  onClick={(event) => closeDetail(event.detail === 0)}
-                >
-                  <Icon name="close" />
-                </button>
-                <h3>{detail.option.name}</h3>
-                <p>
-                  {ERRAND_LABELS[selected.errand]}, {minutesText(detail.option.seconds)} min from{' '}
-                  {letter(selected.column)} · {detail.countWithin10} within 10 min
-                </p>
-                <dl>
-                  <dt>Overture category</dt>
-                  <dd>{detail.option.category.replaceAll('_', ' ')}</dd>
-                  {detail.option.address && (
-                    <>
-                      <dt>Address</dt>
-                      <dd>{detail.option.address}</dd>
-                    </>
-                  )}
-                  <dt>Source</dt>
-                  <dd>{detail.option.sources.join(', ') || 'not stated'}</dd>
-                  {detail.option.confidence !== null && (
-                    <>
-                      <dt>Overture confidence</dt>
-                      <dd>{Math.round(detail.option.confidence * 100)}%</dd>
-                    </>
-                  )}
-                </dl>
-              </aside>
-            )}
 
             <div className="share">
               <button type="button" onClick={share}>

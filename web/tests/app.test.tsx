@@ -349,12 +349,59 @@ describe('selected place and map', () => {
     const user = open(TWO);
     await screen.findByText(/closest for/);
     await user.click(screen.getByRole('button', { name: /^Grocery from A/ }));
-    expect(screen.getByRole('complementary', { name: 'Selected place' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Selected place' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Close selected place' }));
-    expect(screen.queryByRole('complementary')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Selected place' })).toBeNull();
     expect(map.path).toBeUndefined();
     expect(map.framed).toBeUndefined();
-    expect(screen.getByRole('button', { name: /^Grocery from A/ }).getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByRole('button', { name: /^Grocery from A/ }).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('opens under the tapped row, takes focus, and Escape goes back to the cell', async () => {
+    const user = open(TWO);
+    await screen.findByText(/closest for/);
+    const cell = screen.getByRole('button', { name: /^Grocery from B/ });
+    cell.focus();
+    await user.keyboard('{Enter}');
+    const detail = screen.getByRole('region', { name: 'Selected place' });
+    expect(cell.getAttribute('aria-expanded')).toBe('true');
+    expect(cell.getAttribute('aria-controls')).toBe(detail.id);
+    expect(row('grocery').nextElementSibling!.contains(detail)).toBe(true);
+    expect(detail.closest('td')!.colSpan).toBe(3);
+    expect(document.activeElement).toBe(within(detail).getByRole('heading', { name: 'grocery 37.76' }));
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('region', { name: 'Selected place' })).toBeNull();
+    expect(document.activeElement).toBe(cell);
+    // Focus keeps the walk drawn after a keyboard close.
+    expect(map.path).toBeDefined();
+  });
+
+  it('toggles on a second tap, moves with another, and the cross returns focus', async () => {
+    const user = open(TWO);
+    await screen.findByText(/closest for/);
+    const grocery = screen.getByRole('button', { name: /^Grocery from A/ });
+    const gym = screen.getByRole('button', { name: /^Gym from A/ });
+    await user.click(grocery);
+    await user.click(grocery);
+    expect(screen.queryByRole('region', { name: 'Selected place' })).toBeNull();
+    await user.click(grocery);
+    await user.click(gym);
+    expect(screen.getAllByRole('region', { name: 'Selected place' })).toHaveLength(1);
+    expect(row('gym').nextElementSibling!.classList.contains('detail-row')).toBe(true);
+    expect(grocery.getAttribute('aria-expanded')).toBe('false');
+    await user.click(screen.getByRole('button', { name: 'Close selected place' }));
+    expect(document.activeElement).toBe(gym);
+  });
+
+  it('splits a column with no step-free street around the details', async () => {
+    const route: Backend['route'] = async (point, settings) =>
+      settings.avoidStairs && point[1] === 37.76 ? { status: 'no_street' } : fakeBackend().route(point, settings);
+    const user = open(`${TWO}&stairs=avoid`, fakeBackend({ route }));
+    await screen.findByText('No step-free street near this address');
+    await user.click(screen.getByRole('button', { name: /^Grocery from A/ }));
+    const spans = [...document.querySelectorAll<HTMLTableCellElement>('td.blocked')].map((td) => td.rowSpan);
+    expect(spans).toEqual([1, 2]);
+    expect(screen.getAllByText('No step-free street near this address')).toHaveLength(1);
   });
 
   it('does not move the camera when another cell is hovered and left', async () => {

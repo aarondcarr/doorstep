@@ -127,6 +127,8 @@ h3 {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  /* The table keeps the tapped cell in place itself. */
+  overflow-anchor: none;
   /* Also where the table's letters stick, so keep the two together. */
   --pad-top: 12px;
   padding: var(--pad-top) 12px 24px;
@@ -567,9 +569,14 @@ h1 {
   background: transparent;
 }
 
-.cell[aria-pressed='true'] {
+.cell[aria-expanded='true'] {
   border-color: var(--walk);
   box-shadow: inset 0 0 0 1px var(--walk);
+}
+
+/* Only a box where a phone puts the next-nearest button beside it. */
+.head {
+  display: contents;
 }
 
 .minutes {
@@ -664,6 +671,12 @@ h1 {
   color: var(--muted);
 }
 
+/* The tapped place, in a row of its own under the one tapped. */
+.compare .detail-row > td {
+  padding: 2px 0 6px;
+  text-align: left;
+}
+
 .detail .close {
   float: right;
   width: 44px;
@@ -676,15 +689,21 @@ h1 {
 }
 
 .detail {
-  margin: 8px 0;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: var(--wash);
   border-radius: var(--radius);
-  font-size: var(--text-body);
+  font-size: var(--text-small);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  scroll-margin-block: 52px 4px;
 }
 
 .detail h3 {
   font-size: 1rem;
+}
+
+.detail dt {
+  overflow-wrap: normal;
 }
 
 .detail dd {
@@ -884,22 +903,28 @@ footer {
 /* On phones the comparison needs the room. */
 @media (max-width: 1023px) {
   .panel.comparing {
-    --pad-top: 8px;
+    --pad-top: 6px;
   }
   .comparing h1 {
     font-size: 1rem;
+    line-height: 1.2;
+  }
+  .comparing .origins {
+    margin-top: 4px;
   }
   /* The numbers need the height more than the map does. */
   .app:has(> .comparing) .map-area {
-    height: 34dvh;
+    height: 30dvh;
   }
   .comparing .settings {
-    margin-block: 6px 0;
-    padding-block: 5px;
+    margin-block: 4px 0;
+    padding-block: 3px;
+    row-gap: 0;
   }
   .comparing .summary {
-    margin-top: 6px;
+    margin-top: 4px;
     margin-bottom: 0;
+    font-size: 1.0625rem;
   }
   .comparing .tagline,
   .comparing .full-hint {
@@ -941,9 +966,6 @@ footer {
   .column-head {
     align-items: center;
   }
-  .remove {
-    width: 32px;
-  }
   .map .maplibregl-ctrl-group button {
     width: 40px;
     height: 40px;
@@ -968,6 +990,77 @@ footer {
   /* Equal name height, so the buttons under three columns line up. */
   .compare.columns-3 .place {
     min-height: 2.4em;
+  }
+}
+
+/* Three addresses: the time and next-nearest share a 44px line over the name.
+   The cell button is the name's box plus the time's box, so its target stops
+   where the other button's begins. Outlines go round the whole table cell. */
+@media (pointer: coarse) and (min-width: 375px), (max-width: 480px) and (min-width: 375px) {
+  .compare.columns-3 thead th:first-child {
+    width: 84px;
+  }
+  .compare.columns-3 td:not(.blocked) {
+    padding: 2px 1px 3px;
+  }
+  .compare.columns-3 tbody th {
+    padding-top: 15px;
+  }
+  .compare.columns-3 .cell {
+    display: block;
+    margin-top: 44px;
+    padding: 0 1px;
+    border: 0;
+    box-shadow: none;
+    line-height: 1.15;
+  }
+  .compare.columns-3 .head {
+    position: absolute;
+    top: 2px;
+    left: 1px;
+    width: calc(100% - 46px);
+    height: 44px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1px;
+  }
+  .compare.columns-3 .place,
+  .compare.columns-3 .rank {
+    line-height: 1.15;
+  }
+  .compare.columns-3 .rank {
+    display: block;
+  }
+  .compare.columns-3 .place {
+    min-height: 2.3em;
+  }
+  .compare.columns-3 .next {
+    position: absolute;
+    top: 2px;
+    right: 1px;
+    margin: 0;
+  }
+  .compare.columns-3 tbody .cell {
+    scroll-margin-top: 104px;
+  }
+  .compare.columns-3 .cell:focus-visible {
+    outline: 0;
+  }
+  .compare.columns-3 td:has(> .cell[aria-expanded='true']) {
+    box-shadow: inset 0 0 0 2px var(--walk);
+  }
+  .compare.columns-3 td:has(> .cell:focus-visible) {
+    outline: 3px solid var(--origin-a);
+    outline-offset: -3px;
+  }
+}
+
+/* Removing an address is a full 44px target on phones too. */
+@media (pointer: coarse), (max-width: 480px) {
+  .origins .remove {
+    width: 44px;
+    min-height: 44px;
   }
 }
 
@@ -998,8 +1091,13 @@ footer {
     padding-left: 3px;
     font-size: var(--text-label);
   }
-  .origins .remove {
-    width: 24px;
+}
+
+/* Too narrow for a badge beside the address once the cross has its 44px. */
+@media (max-width: 374px) {
+  .origins[data-count='3'] .origin-name {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
 
@@ -1053,9 +1151,17 @@ footer {
   .switch input::after {
     transition: left 160ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  .detail,
+  .detail {
+    animation: fade 160ms ease-out;
+  }
   .confirm {
     animation: rise 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0.3;
   }
 }
 
