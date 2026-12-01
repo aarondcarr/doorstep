@@ -1,6 +1,6 @@
 # Tests the site and publishes it to GitHub Pages. By default it uses the data
-# snapshot attached to the data-2026-11-18.0 release (walking graph, places,
-# addresses and the SF basemap tiles), because Overture keeps only its two latest
+# snapshot attached to the data-2026-11-18.0 release (the raw Overture extracts,
+# the built data and the SF basemap tiles), because Overture keeps only its two latest
 # releases online. Run it manually with rebuild=true to rebuild the data from
 # Overture while that release is still available. The repository's Pages source must be set to "GitHub Actions".
 # Playwright does not run here: it needs a browser with software WebGL and is run
@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       rebuild:
-        description: Rebuild the data from Overture instead of using the snapshot
+        description: Rebuild the data with the pipeline (from the snapshot's Overture extracts) instead of using the prebuilt data
         type: boolean
         default: false
 
@@ -44,17 +44,16 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       # The web tests read the built data, so the data comes first.
-      - name: Unpack the data snapshot (data + basemap tiles)
+      - name: Unpack the snapshot (Overture extracts, built data, basemap tiles)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download data-2026-11-18.0 --pattern 'doorstep-data-2026-11-18.0.tar.gz'
-          tar -xzf doorstep-data-2026-11-18.0.tar.gz
-          rm doorstep-data-2026-11-18.0.tar.gz
+          gh release download data-2026-11-18.0 --pattern 'doorstep-*-2026-11-18.0.tar.gz'
+          for f in doorstep-*-2026-11-18.0.tar.gz; do tar -xzf "$f" && rm "$f"; done
 
-      - name: Rebuild the data from Overture
+      - name: Rebuild the data with the pipeline
         if: ${{ inputs.rebuild }}
-        run: ./pipeline/run.sh --force
+        run: ./pipeline/run.sh
 
       - name: Set up the pipeline environment
         if: ${{ !inputs.rebuild }}

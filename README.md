@@ -86,11 +86,12 @@ Search files are fetched only as needed.
   pinned release until it is changed and rebuilt. `./pipeline/run.sh --force`
   downloads and rebuilds everything with one command.
 - **Retention:** Overture keeps only its two latest releases online (checked on
-  2026-11-30: 2026-10-21.0 and 2026-11-18.0). So the built data and the SF tile
-  extracts are kept as a snapshot attached to this repository's
-  `data-2026-11-18.0` release. CI deploys from that snapshot, so the live site
-  keeps working after Overture drops this release. Running the workflow by hand
-  with `rebuild` rebuilds from Overture while the release is still online. To
+  2026-11-30: 2026-10-21.0 and 2026-11-18.0). So the raw Overture extracts, the
+  built data and the SF tile extracts are kept as a snapshot attached to this
+  repository's `data-2026-11-18.0` release. CI deploys from that snapshot, so
+  the live site keeps working after Overture drops this release. Running the
+  workflow by hand with `rebuild` reruns the whole pipeline from the snapshot's
+  raw extracts (`./pipeline/run.sh --force` downloads fresh ones instead). To
   move to a new release, search the repository for `2026-11-18.0` (pipeline, web
   source, scripts and tests), rebuild, and check the golden results again.
 
@@ -164,7 +165,8 @@ cd web && npm ci && npm run dev
 
 Or skip both scripts and unpack the snapshot from the `data-2026-11-18.0`
 release at the repository root:
-`gh release download data-2026-11-18.0 -R aarondcarr/doorstep && tar -xzf doorstep-data-2026-11-18.0.tar.gz`.
+`gh release download data-2026-11-18.0 -R aarondcarr/doorstep`, then
+`tar -xzf doorstep-raw-2026-11-18.0.tar.gz && tar -xzf doorstep-data-2026-11-18.0.tar.gz`.
 
 The same routing works in a terminal: `npx tsx scripts/cli.ts "402 43rd Ave"`
 (from `web/`).
