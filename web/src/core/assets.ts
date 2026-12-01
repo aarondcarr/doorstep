@@ -16,6 +16,10 @@ export interface Graph {
   meters: Float32Array;
   edgeId: Uint32Array;
   flags: Uint8Array;
+  /** Flat-ground metres that take as long as walking this half-edge's way. */
+  cost: Float32Array;
+  /** Climb walking this half-edge's way, in decimetres. */
+  ascent: Uint16Array;
   /** Per undirected edge. */
   edgeName: Uint16Array;
   names: string[];
@@ -24,6 +28,9 @@ export interface Graph {
   edgeTo: Uint32Array;
   edgeMeters: Float32Array;
   edgeFlags: Uint8Array;
+  /** Derived per edge: the half-edge running edgeFrom to edgeTo, and back. */
+  edgeForward: Uint32Array;
+  edgeBackward: Uint32Array;
 }
 
 /** Polylines in micro-degrees, each running from edgeFrom to edgeTo. */
@@ -80,12 +87,12 @@ export type ReadAsset = (path: string) => Promise<ArrayBuffer>;
 
 const LITTLE_ENDIAN_HOST = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
-function checkHeader(buffer: ArrayBuffer, magic: string): DataView {
+function checkHeader(buffer: ArrayBuffer, magic: string, version: number): DataView {
   if (!LITTLE_ENDIAN_HOST) throw new Error('assets require a little-endian host');
   const found = new TextDecoder().decode(new Uint8Array(buffer, 0, 4));
   const view = new DataView(buffer);
-  if (found !== magic || view.getUint32(4, true) !== 1) {
-    throw new Error(`not a version 1 ${magic} file`);
+  if (found !== magic || view.getUint32(4, true) !== version) {
+    throw new Error(`not a version ${version} ${magic} file`);
   }
   return view;
 }
@@ -93,7 +100,7 @@ function checkHeader(buffer: ArrayBuffer, magic: string): DataView {
 const padded = (bytes: number) => Math.ceil(bytes / 4) * 4;
 
 export function decodeGraph(buffer: ArrayBuffer): Graph {
-  const header = checkHeader(buffer, 'DSG1');
+  const header = checkHeader(buffer, 'DSG2', 2);
   const [nodeCount, halfCount, edgeCount, nameCount, nameBytes] = [8, 12, 16, 20, 24].map(
     (offset) => header.getUint32(offset, true),
   );
@@ -113,6 +120,11 @@ export function decodeGraph(buffer: ArrayBuffer): Graph {
   const meters = take((at) => new Float32Array(buffer, at, halfCount), halfCount * 4);
   const edgeId = u32(halfCount);
   const flags = take((at) => new Uint8Array(buffer, at, halfCount), halfCount);
+  const u16 = (n: number) => take((at) => new Uint16Array(buffer, at, n), n * 2);
+  const factor = u16(halfCount);
+  const ascent = u16(halfCount);
+  // A factor of 1000 is flat ground, where the cost is exactly the length.
+  const cost = Float32Array.from(meters, (m, half) => (m * factor[half]) / 1000);
   const edgeName = take((at) => new Uint16Array(buffer, at, edgeCount), edgeCount * 2);
   const names = new TextDecoder().decode(new Uint8Array(buffer, position, nameBytes)).split('\n');
   if (names.length !== nameCount) throw new Error('graph.bin names table is corrupt');
@@ -121,24 +133,36 @@ export function decodeGraph(buffer: ArrayBuffer): Graph {
   const edgeTo = new Uint32Array(edgeCount);
   const edgeMeters = new Float32Array(edgeCount);
   const edgeFlags = new Uint8Array(edgeCount);
+  const edgeForward = new Uint32Array(edgeCount);
+  const edgeBackward = new Uint32Array(edgeCount);
   for (let node = 0; node < nodeCount; node++) {
     for (let half = offsets[node]; half < offsets[node + 1]; half++) {
-      if (node > targets[half]) continue;
       const edge = edgeId[half];
+      if (node > targets[half]) {
+        edgeBackward[edge] = half;
+        continue;
+      }
+      // A self-loop's two halves sit together; the first is the forward one.
+      if (node === targets[half] && half > offsets[node] && edgeId[half - 1] === edge) {
+        edgeBackward[edge] = half;
+        continue;
+      }
       edgeFrom[edge] = node;
       edgeTo[edge] = targets[half];
       edgeMeters[edge] = meters[half];
       edgeFlags[edge] = flags[half];
+      edgeForward[edge] = half;
     }
   }
   return {
     nodeCount, edgeCount, lon, lat, offsets, targets, meters, edgeId, flags,
-    edgeName, names, edgeFrom, edgeTo, edgeMeters, edgeFlags,
+    cost, ascent, edgeName, names, edgeFrom, edgeTo, edgeMeters, edgeFlags,
+    edgeForward, edgeBackward,
   };
 }
 
 export function decodeGeometry(buffer: ArrayBuffer): Geometry {
-  const header = checkHeader(buffer, 'DSE1');
+  const header = checkHeader(buffer, 'DSE1', 1);
   const edgeCount = header.getUint32(8, true);
   const pointCount = header.getUint32(12, true);
   const offsets = new Uint32Array(buffer, 16, edgeCount + 1);

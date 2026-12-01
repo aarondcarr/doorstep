@@ -82,6 +82,8 @@ export class Engine {
                 lon: at[0],
                 lat: at[1],
                 seconds,
+                ascentMeters: path.ascentMeters,
+                descentMeters: path.descentMeters,
                 path: this.parkIds.has(id) ? path.points : [...path.points, at],
                 ...this.details.get(id)!,
               };

@@ -401,8 +401,9 @@ export function App({ createBackend, MapView }: Props) {
         </details>
 
         <p className="honesty">
-          Walking minutes on Overture&apos;s street and sidewalk network at {paceText(pace)}. Flat-ground estimate: SF
-          hills, traffic lights and crossings can add time. Places come from open data and can be wrong or closed.
+          Walking minutes on Overture&apos;s street and sidewalk network at {paceText(pace)} on flat ground. Times
+          include hills, from your address to the place; the walk back can differ. Traffic lights and crossings can add
+          time. Places come from open data and can be wrong or closed.
         </p>
 
         <footer>
@@ -411,6 +412,10 @@ export function App({ createBackend, MapView }: Props) {
             addresses, transportation, divisions, base). Includes OpenStreetMap data ©{' '}
             <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL).{' '}
             <a href="https://docs.overturemaps.org/attribution/">Attribution details</a>.
+          </p>
+          <p>
+            Elevation: <a href="https://www.usgs.gov/3d-elevation-program">USGS 3D Elevation Program</a> (public
+            domain), cropped to San Francisco and sampled along streets.
           </p>
         </footer>
       </main>

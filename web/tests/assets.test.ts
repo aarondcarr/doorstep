@@ -40,7 +40,7 @@ describe('binary decode round-trip of the pipeline encoder', () => {
   it('rejects files with the wrong magic', async () => {
     const graph = await readFixture('graph.bin');
     const geometry = await readFixture('edges-geom.bin');
-    expect(() => decodeGraph(geometry)).toThrow('DSG1');
+    expect(() => decodeGraph(geometry)).toThrow('DSG2');
     expect(() => decodeGeometry(graph)).toThrow('DSE1');
   });
 

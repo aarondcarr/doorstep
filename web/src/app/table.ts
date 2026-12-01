@@ -38,7 +38,7 @@ export const letter = (column: number) => 'ABC'[column];
 function asResult(errand: ErrandKey, cell: Cell): ErrandResult {
   if (!cell.option) return { status: 'none_within', errand, cutoffMin: 20 };
   const { id, name, lon, lat, seconds } = cell.option;
-  const path = { points: [], edgeIds: [] };
+  const path = { points: [], edgeIds: [], ascentMeters: 0, descentMeters: 0 };
   return { status: 'found', errand, id, name, lon, lat, seconds, countWithin10: cell.countWithin10, path };
 }
 

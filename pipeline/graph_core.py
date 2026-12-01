@@ -9,14 +9,17 @@ import math
 import struct
 import sys
 from array import array
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Iterable
 
 from common import EARTH_RADIUS_M, haversine_m
+from grade import FACTOR_SCALE, Sampler, grade_edges
 
 Point = tuple[float, float]  # (lon, lat)
 
 FLAG_STEPS = 1
+#: Road flags whose stretches are not on the ground.
+STRUCTURE_FLAGS = ("is_bridge", "is_tunnel")
 EPSILON = 1e-9
 SCOPES_THAT_LIMIT_A_RULE = ("heading", "during", "using", "recognized", "vehicle")
 
@@ -31,6 +34,7 @@ class Segment:
     points: list[Point]
     connectors: list[tuple[str, float]]  # (connector id, fraction along segment)
     access_restrictions: list[dict] | None = None
+    road_flags: list[dict] | None = None
 
 
 @dataclass
@@ -41,6 +45,8 @@ class Edge:
     meters: float
     flags: int
     name: str
+    #: Bridge or tunnel stretches, as length fractions of this edge from a.
+    structures: list[tuple[float, float]] = field(default_factory=list)
 
 
 @dataclass
@@ -52,6 +58,11 @@ class Graph:
     name_ids: list[int]
     names: list[str]
     geometry: list[list[Point]]  # runs from edges[e][0] to edges[e][1]
+    lines: list[list[Point]]  # the same before simplification, for slope sampling
+    structures: list[list[tuple[float, float]]]
+    #: Per edge (from-to, to-from); flat until grade_graph() runs.
+    factors: list[tuple[int, int]]  # walking-cost factor * 1000
+    ascents: list[tuple[int, int]]  # decimetres
 
 
 def is_walkable(segment: Segment) -> bool:
@@ -100,6 +111,19 @@ def foot_denied_ranges(rules: list[dict] | None) -> list[tuple[float, float]]:
     return denied
 
 
+def structure_ranges(road_flags: list[dict] | None) -> list[tuple[float, float]]:
+    """Fractions of a segment that are on a bridge or in a tunnel."""
+    ranges = []
+    for flag in road_flags or []:
+        if not set(flag.get("values") or []) & set(STRUCTURE_FLAGS):
+            continue
+        between = flag.get("between") or [0.0, 1.0]
+        lo = 0.0 if between[0] is None else float(between[0])
+        hi = 1.0 if between[1] is None else float(between[1])
+        ranges.append((lo, hi))
+    return ranges
+
+
 def line_length(points: list[Point]) -> float:
     return sum(haversine_m(*points[i], *points[i + 1]) for i in range(len(points) - 1))
 
@@ -142,6 +166,7 @@ def split_segment(segment: Segment) -> list[Edge]:
     ordered = sorted(breaks)
     edges = []
     flags = FLAG_STEPS if segment.road_class == "steps" else 0
+    structures = structure_ranges(segment.road_flags)
     for start, end in zip(ordered, ordered[1:]):
         middle = (start + end) / 2
         if any(lo - EPSILON <= middle <= hi + EPSILON for lo, hi in denied):
@@ -155,6 +180,11 @@ def split_segment(segment: Segment) -> list[Edge]:
                 meters=line_length(points),
                 flags=flags,
                 name=segment.name or "",
+                structures=[
+                    ((max(lo, start) - start) / (end - start), (min(hi, end) - start) / (end - start))
+                    for lo, hi in structures
+                    if min(hi, end) - max(lo, start) > EPSILON
+                ],
             )
         )
     return edges
@@ -239,9 +269,12 @@ def assemble(edges: Iterable[Edge]) -> Graph:
         points = simplify(edge.points)
         # End points are the node coordinates, so paths join up exactly.
         points = [coords[edge.a], *points[1:-1], coords[edge.b]]
+        line = [coords[edge.a], *edge.points[1:-1], coords[edge.b]]
+        structures = list(edge.structures)
         if a > b:
-            a, b, points = b, a, points[::-1]
-        rows.append((a, b, edge.meters, edge.flags, name_index[edge.name], points))
+            a, b, points, line = b, a, points[::-1], line[::-1]
+            structures = [(1 - hi, 1 - lo) for lo, hi in structures]
+        rows.append((a, b, edge.meters, edge.flags, name_index[edge.name], points, line, structures))
     rows.sort(key=lambda row: (row[0], row[1], row[2]))
     return Graph(
         nodes=[coords[key] for key in keys],
@@ -251,7 +284,18 @@ def assemble(edges: Iterable[Edge]) -> Graph:
         name_ids=[row[4] for row in rows],
         names=names,
         geometry=[row[5] for row in rows],
+        lines=[row[6] for row in rows],
+        structures=[row[7] for row in rows],
+        factors=[(FACTOR_SCALE, FACTOR_SCALE)] * len(rows),
+        ascents=[(0, 0)] * len(rows),
     )
+
+
+def grade_graph(graph: Graph, sample: Sampler) -> dict:
+    """Fill in the per-direction factors and ascents; returns statistics."""
+    grades = grade_edges(len(graph.nodes), graph.edges, graph.lines, graph.structures, graph.meters, sample)
+    graph.factors, graph.ascents = grades.factors, grades.ascents
+    return grades.stats
 
 
 def adjacency(graph: Graph) -> tuple[list[int], list[int], list[int]]:
@@ -288,9 +332,21 @@ def _u32(values) -> bytes:
 
 def encode_graph(graph: Graph) -> bytes:
     offsets, targets, edge_ids = adjacency(graph)
+    # 0 for a half-edge running from edges[e][0] to edges[e][1], 1 for the other.
+    # A self-loop's two halves sit together: the first is taken as forward.
+    halves = []
+    looped = set()
+    for node in range(len(graph.nodes)):
+        for edge_id in edge_ids[offsets[node] : offsets[node + 1]]:
+            start, end = graph.edges[edge_id]
+            if start == end:
+                halves.append((edge_id, int(edge_id in looped)))
+                looped.add(edge_id)
+            else:
+                halves.append((edge_id, int(node != start)))
     blob = "\n".join(name.replace("\n", " ") for name in graph.names).encode("utf-8")
     header = struct.pack(
-        "<4s7I", b"DSG1", 1, len(graph.nodes), len(targets), len(graph.edges), len(graph.names), len(blob), 0
+        "<4s7I", b"DSG2", 2, len(graph.nodes), len(targets), len(graph.edges), len(graph.names), len(blob), 0
     )
     return b"".join(
         [
@@ -302,6 +358,8 @@ def encode_graph(graph: Graph) -> bytes:
             _section("f", (graph.meters[e] for e in edge_ids)),
             _u32(edge_ids),
             _section("B", (graph.flags[e] for e in edge_ids)),
+            _section("H", (graph.factors[e][d] for e, d in halves)),
+            _section("H", (graph.ascents[e][d] for e, d in halves)),
             _section("H", graph.name_ids),
             blob,
         ]
@@ -325,7 +383,7 @@ def encode_geometry(graph: Graph) -> bytes:
 def decode_graph(data: bytes) -> dict:
     """Reader used by later pipeline stages and by the tests."""
     magic, version, n, h, e, k, b, _ = struct.unpack_from("<4s7I", data, 0)
-    if magic != b"DSG1" or version != 1:
+    if magic != b"DSG2" or version != 2:
         raise ValueError("not a graph.bin")
     position = 32
 
@@ -347,6 +405,8 @@ def decode_graph(data: bytes) -> dict:
         "meters": read("f", h),
         "edgeId": read("I", h),
         "flags": read("B", h),
+        "factor": read("H", h),
+        "ascent": read("H", h),
         "edgeName": read("H", e),
     }
     result["names"] = data[position : position + b].decode("utf-8").split("\n")

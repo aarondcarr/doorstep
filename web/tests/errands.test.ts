@@ -85,7 +85,7 @@ describe('path reconstruction', () => {
 describe('compare', () => {
   const at = (seconds: number): ErrandResult => ({
     status: 'found', errand: 'grocery', id: 'x', name: 'x', lon: 0, lat: 0,
-    seconds, countWithin10: 1, path: { points: [], edgeIds: [] },
+    seconds, countWithin10: 1, path: { points: [], edgeIds: [], ascentMeters: 0, descentMeters: 0 },
   });
   const none: ErrandResult = { status: 'none_within', errand: 'grocery', cutoffMin: 20 };
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Rebuild every data asset: ./pipeline/run.sh [--force]
-# --force downloads the Overture extracts again.
+# --force downloads the Overture extracts again. The elevation crop
+# (data/raw/dem-sf.npz) is kept: delete it to rebuild it from the USGS tile.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")"
@@ -11,6 +12,6 @@ fi
 .venv/bin/python -m pip install --quiet -r requirements.txt
 
 .venv/bin/python fetch.py "$@"
-for stage in boundary graph places parks names addresses report; do
+for stage in boundary dem graph places parks names addresses report; do
   .venv/bin/python "$stage.py"
 done

@@ -57,7 +57,16 @@ export async function routeFrom(point: LonLat, options: Partial<RouteOptions> = 
 /** A graph from an edge list, for algorithm tests that need no geometry. */
 export function graphFrom(
   nodeCount: number,
-  edges: { a: number; b: number; meters: number; flags?: number }[],
+  edges: {
+    a: number;
+    b: number;
+    meters: number;
+    flags?: number;
+    /** Walking-cost factors (1 = flat), low-to-high node then high-to-low. */
+    factor?: [number, number];
+    /** Climb in metres, low-to-high node then high-to-low. */
+    climb?: [number, number];
+  }[],
 ): Graph {
   const lists: { target: number; edge: number }[][] = Array.from({ length: nodeCount }, () => []);
   edges.forEach(({ a, b }, edge) => {
@@ -67,6 +76,15 @@ export function graphFrom(
   const offsets = new Uint32Array(nodeCount + 1);
   lists.forEach((list, i) => (offsets[i + 1] = offsets[i] + list.length));
   const halves = lists.flat();
+  const owner = lists.flatMap((list, node) => list.map(() => node));
+  // Direction 0 runs from the lower-numbered node to the higher one.
+  const direction = (i: number) => {
+    const { a, b } = edges[halves[i].edge];
+    return owner[i] === Math.min(a, b) ? 0 : 1;
+  };
+  const edgeForward = new Uint32Array(edges.length);
+  const edgeBackward = new Uint32Array(edges.length);
+  halves.forEach((h, i) => ((direction(i) === 0 ? edgeForward : edgeBackward)[h.edge] = i));
   return {
     nodeCount,
     edgeCount: edges.length,
@@ -77,11 +95,15 @@ export function graphFrom(
     meters: Float32Array.from(halves, (h) => edges[h.edge].meters),
     edgeId: Uint32Array.from(halves, (h) => h.edge),
     flags: Uint8Array.from(halves, (h) => edges[h.edge].flags ?? 0),
+    cost: Float32Array.from(halves, (h, i) => edges[h.edge].meters * (edges[h.edge].factor?.[direction(i)] ?? 1)),
+    ascent: Uint16Array.from(halves, (h, i) => Math.round(10 * (edges[h.edge].climb?.[direction(i)] ?? 0))),
     edgeName: new Uint16Array(edges.length),
     names: [''],
     edgeFrom: Uint32Array.from(edges, (e) => Math.min(e.a, e.b)),
     edgeTo: Uint32Array.from(edges, (e) => Math.max(e.a, e.b)),
     edgeMeters: Float32Array.from(edges, (e) => e.meters),
     edgeFlags: Uint8Array.from(edges, (e) => e.flags ?? 0),
+    edgeForward,
+    edgeBackward,
   };
 }

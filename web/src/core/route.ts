@@ -1,4 +1,7 @@
-/** Single-source walking times with a cutoff (binary-heap Dijkstra). */
+/**
+ * Single-source walking times with a cutoff (binary-heap Dijkstra). Times are
+ * one way, outwards from the origin: slopes make the walk back differ.
+ */
 import { FLAG_STEPS, type Graph } from './assets';
 import type { Snap } from './snap';
 
@@ -97,7 +100,7 @@ export function dijkstra(graph: Graph, seeds: Seed[], options: RouteOptions): Se
     if (time > seconds[node]) continue;
     for (let half = graph.offsets[node]; half < graph.offsets[node + 1]; half++) {
       if (avoidStairs && graph.flags[half] & FLAG_STEPS) continue;
-      relax(graph.targets[half], time + graph.meters[half] / paceMps, node, graph.edgeId[half]);
+      relax(graph.targets[half], time + graph.cost[half] / paceMps, node, graph.edgeId[half]);
     }
   }
   return { seconds, predNode, predEdge };
@@ -112,15 +115,16 @@ export function route(graph: Graph, origin: Snap, options: RouteOptions): Route 
   if (options.avoidStairs && graph.edgeFlags[edge] & FLAG_STEPS) {
     throw new Error('origin is snapped to steps; snap again with avoidStairs');
   }
-  const length = graph.edgeMeters[edge];
   const seed = (node: number, along: number): Seed => ({
     node,
     seconds: (origin.offStreetMeters + along) / options.paceMps,
     edge,
   });
+  // Towards edgeFrom is walking the edge backwards. A part of an edge costs its
+  // share of the whole; the hop to the street counts as flat.
   const seeds = [
-    seed(graph.edgeFrom[edge], origin.fraction * length),
-    seed(graph.edgeTo[edge], (1 - origin.fraction) * length),
+    seed(graph.edgeFrom[edge], origin.fraction * graph.cost[graph.edgeBackward[edge]]),
+    seed(graph.edgeTo[edge], (1 - origin.fraction) * graph.cost[graph.edgeForward[edge]]),
   ];
   return { ...dijkstra(graph, seeds, options), ...options, origin };
 }

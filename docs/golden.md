@@ -1,7 +1,8 @@
 # Golden queries
 
 Real CLI output from Overture release 2026-11-18.0 (default errands, 1.3 m/s,
-stairs allowed). The same names and minutes are frozen in
+stairs allowed, **times include hills**; the flat-ground numbers are in the
+"Hills" section below). The same names and minutes are frozen in
 `web/tests/golden.test.ts`.
 
 ```bash
@@ -17,12 +18,12 @@ prints as 10 (up to 10 min 29 s) counts.
 | Errand | `402 43rd Ave` | `2000 Fillmore St` | `1 Dr Carlton B Goodlett Pl` | `3420 20th St` | `Ferry Building` |
 |---|---|---|---|---|---|
 | Resolved as | address, 43rd Avenue | address, Fillmore Street | address, Dr. Carlton B. Goodlett Place | address, 20th Street | place name, Herb Caen Way |
-| grocery | Oceanview Market & Deli · 7 · 1 | Nijiya Market · 6 · 7 | Sf Organica · 7 · 8 | Mission Food Center · 3 · 13 | Village Market · <1 · 10 |
+| grocery | Oceanview Market & Deli · 7 · 1 | Nijiya Market · 6 · 7 | Sf Organica · 7 · 8 | Mission Food Center · 3 · 12 | Village Market · <1 · 10 |
 | pharmacy | Walgreens Pharmacy · 3 · 1 | Walgreens Pharmacy · 2 · 5 | Walgreens · 6 · 3 | Farmacia Remedios · 3 · 5 | Walgreens · 7 · 3 |
-| coffee | The Butterfly Joint · 13 · 0 | The Grove · <1 · 24 | Bi-Rite Cafe · 3 · 50 | Rodger's Coffee & Tea · 3 · 24 | Tsar Nicoulai Caviar Cafe · <1 · 70 |
-| park | Lincoln Park · 4 · 2 | Cottage Row Mini Park · 4 · 7 | Civic Center Plaza · <1 · 9 | Alioto Mini Park · <1 · 6 | Embarcadero Plaza · 1 · 9 |
-| laundromat | Sparkle Laundry Services · 8 · 1 | Washmeister · 8 · 4 | Rainbow Coin Laundromat · 10 · 2 | Fiesta Laundromat · <1 · 5 | Self-Service Laundromat · 19 · 0 |
-| gym | Jazzercise - Outer Richmond · 14 · 0 | Pacific Heights Health Club · 2 · 4 | Argenta Gym · 5 · 13 | Folk 20th Street · 4 · 9 | Wheel House - Soma · 5 · 12 |
+| coffee | La Promenade Café · 13 · 0 | The Grove · <1 · 24 | Bi-Rite Cafe · 3 · 50 | Rodger's Coffee & Tea · 3 · 24 | Tsar Nicoulai Caviar Cafe · <1 · 70 |
+| park | Lincoln Park · 4 · 2 | Cottage Row Mini Park · 4 · 7 | Civic Center Plaza · <1 · 8 | Alioto Mini Park · <1 · 5 | Embarcadero Plaza · 1 · 8 |
+| laundromat | Sparkle Laundry Services · 8 · 1 | WashClub Bay Area · 8 · 4 | Eighth Street Laundry · 9 · 2 | Fiesta Laundromat · <1 · 5 | none within 20 min |
+| gym | Jazzercise - Outer Richmond · 13 · 0 | Pacific Heights Health Club · 1 · 4 | Argenta Gym · 5 · 12 | Folk 20th Street · 3 · 9 | Wheel House - Soma · 5 · 12 |
 
 ## Name rules
 
@@ -50,7 +51,7 @@ grocers whose names have no storefront word ("Wing Lung Co", "Wo Chong Co.").
 | 3420 20th St, grocery | Bi-rite Management Services, Llc. · 3 | Mission Food Center · 3 | back-office name |
 | 2000 Fillmore St, grocery | Friends Liquor · 3 | Nijiya Market · 6 | liquor store |
 | 1 Dr Carlton B Goodlett Pl, grocery | Farmers Market At Civic Center · 6 | Sf Organica · 7 | farmers market |
-| Ferry Building, laundromat | Davis Cleaners · 9 | Self-Service Laundromat · 19 | dry cleaner |
+| Ferry Building, laundromat | Davis Cleaners · 9 | none within 20 min (was Self-Service Laundromat · 19 on flat ground) | dry cleaner; then hills |
 
 ## Park searches
 
@@ -103,3 +104,33 @@ the ground or against another map.
 `402 43rd Ave --avoid-stairs --pace=relaxed` (1.0 m/s) gives grocery 9, pharmacy
 4, coffee 17, park 5, laundromat 10, gym 18: the same places, each about 1.3
 times longer, as the slower pace predicts.
+
+## Hills
+
+Walking minutes now use Tobler's hiking function on a 10 m elevation model (see
+the README). Changes to the table above, flat ground → with hills:
+
+| Origin, errand | Flat ground | With hills |
+|---|---|---|
+| 402 43rd Ave, coffee | The Butterfly Joint · 13 | La Promenade Café · 13 |
+| 402 43rd Ave, gym | Jazzercise - Outer Richmond · 14 | · 13 (a downhill) |
+| 2000 Fillmore St, laundromat | Washmeister · 8 | WashClub Bay Area · 8 |
+| 2000 Fillmore St, gym | Pacific Heights Health Club · 2 | · 1 |
+| 1 Dr Carlton B Goodlett Pl, laundromat | Rainbow Coin Laundromat · 10 | Eighth Street Laundry · 9 |
+| 3420 20th St, gym | Folk 20th Street · 4 | · 3 |
+| Ferry Building, laundromat | Self-Service Laundromat · 19 | none within 20 min |
+| 224 Filbert St, gym (stairs allowed) | Bay Club San Francisco · 3 | · 5 |
+| 224 Filbert St, gym (avoiding stairs) | Tribe Fitness, Yoga & Coaching · 10 | Casa Fugazi · 12 |
+
+Steep pairs, seconds at 1.3 m/s, `npx tsx scripts/cli.ts "<lat,lon>" --to "<lat,lon>"`.
+The flat column is the old model and is the same both ways; frozen in
+`web/tests/golden.test.ts`.
+
+| Pair (A → B) | Flat | A → B | B → A | Climb A → B | Climb B → A |
+|---|---|---|---|---|---|
+| Filbert St, Hyde (37.800139,-122.419257) → Leavenworth (37.800347,-122.417609) | 113 | 153 (downhill) | 213 (uphill) | 0 m | 23 m |
+| 22nd St, Church (37.754901,-122.427756) → Vicksburg (37.754832,-122.428849) | 74 | 185 (uphill) | 131 (downhill) | 24 m | 0 m |
+| Twin Peaks Blvd, Burnett (37.756504,-122.446948) → Clarendon (37.759044,-122.448503) | 250 | 234 (downhill) | 330 (uphill) | 0 m | 26 m |
+
+A steep downhill (Filbert, 31%) is still slower than flat: Tobler is fastest at
+about -5%.

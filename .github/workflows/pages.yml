@@ -1,5 +1,5 @@
 # Tests the site and publishes it to GitHub Pages. By default it uses the data
-# snapshot attached to the data-2026-11-18.0 release (the raw Overture extracts,
+# snapshot attached to the data-2026-11-18.0-elev release (the raw Overture extracts,
 # the built data and the SF basemap tiles), because Overture keeps only its two latest
 # releases online. Run it manually with rebuild=true to rebuild the data from
 # Overture while that release is still available. The repository's Pages source must be set to "GitHub Actions".
@@ -48,8 +48,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download data-2026-11-18.0 --pattern 'doorstep-*-2026-11-18.0.tar.gz'
-          for f in doorstep-*-2026-11-18.0.tar.gz; do tar -xzf "$f" && rm "$f"; done
+          gh release download data-2026-11-18.0-elev --pattern 'doorstep-*-2026-11-18.0-elev.tar.gz'
+          for f in doorstep-*-2026-11-18.0-elev.tar.gz; do tar -xzf "$f" && rm "$f"; done
 
       - name: Rebuild the data with the pipeline
         if: ${{ inputs.rebuild }}

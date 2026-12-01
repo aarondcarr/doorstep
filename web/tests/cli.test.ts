@@ -6,10 +6,10 @@ import { describe, expect, it } from 'vitest';
 import { FIXTURE_DIR } from './helpers';
 
 const web = join(import.meta.dirname, '..');
-const run = (query: string) =>
+const run = (query: string, ...more: string[]) =>
   promisify(execFile)(
     process.execPath,
-    ['--import', 'tsx', 'scripts/cli.ts', query, `--data=${FIXTURE_DIR}`],
+    ['--import', 'tsx', 'scripts/cli.ts', query, ...more, `--data=${FIXTURE_DIR}`],
     { cwd: web },
   );
 
@@ -25,6 +25,15 @@ describe('cli', () => {
   it('resolves a place name', async () => {
     const { stdout } = await run('Test Tower');
     expect(stdout).toContain('The Test Tower [place]');
+  }, 20_000);
+
+  it('prints minutes and climb both ways between two points', async () => {
+    const { stdout } = await run('10 Alpha Street #2', '--to', 'Test Tower');
+    expect(stdout).toContain('A: 10 Alpha St');
+    expect(stdout).toContain('B: The Test Tower');
+    expect(stdout).toMatch(/A to B.*\n.*B to A/s);
+    expect(stdout).toContain('flat seconds');
+    expect(stdout).toContain('climb m');
   }, 20_000);
 
   it('fails with a message when nothing matches', async () => {

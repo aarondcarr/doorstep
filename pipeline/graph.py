@@ -1,8 +1,12 @@
-"""Build graph.bin and edges-geom.bin from Overture transportation segments."""
+"""Build graph.bin and edges-geom.bin from Overture transportation segments.
+
+Slopes come from the elevation crop that dem.py writes.
+"""
 
 from __future__ import annotations
 
 from common import OUT_DIR, write_stats
+from dem import load_sampler
 from geo import name_of, rows
 from graph_core import (
     FLAG_STEPS,
@@ -10,12 +14,13 @@ from graph_core import (
     assemble,
     encode_geometry,
     encode_graph,
+    grade_graph,
     is_walkable,
     largest_component,
     split_segment,
 )
 
-COLUMNS = ["id", "subtype", "class", "subclass", "names", "connectors", "access_restrictions", "geometry"]
+COLUMNS = ["id", "subtype", "class", "subclass", "names", "connectors", "access_restrictions", "road_flags", "geometry"]
 
 
 def to_segment(row: dict) -> Segment:
@@ -28,6 +33,7 @@ def to_segment(row: dict) -> Segment:
         points=[(x, y) for x, y, *_ in row["geometry"].coords],
         connectors=[(c["connector_id"], c["at"]) for c in row["connectors"] or []],
         access_restrictions=row["access_restrictions"],
+        road_flags=row["road_flags"],
     )
 
 
@@ -48,6 +54,7 @@ def main() -> None:
 
     kept, stats = largest_component(edges)
     graph = assemble(kept)
+    stats["elevation"] = grade_graph(graph, load_sampler())
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUT_DIR / "graph.bin").write_bytes(encode_graph(graph))
     (OUT_DIR / "edges-geom.bin").write_bytes(encode_geometry(graph))

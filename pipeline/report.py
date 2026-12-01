@@ -94,6 +94,18 @@ def main() -> None:
         f"({graph['largestComponentShare']:.1%})",
     ]
 
+    hills = graph["elevation"]
+    lines += [
+        "",
+        "## Elevation (USGS 3DEP 1/3 arc-second, public domain)",
+        "",
+        f"- Node elevations: {hills['elevationMinM']} m to {hills['elevationMaxM']} m (NAVD88)",
+        f"- Nodes with no DEM value (interpolated from neighbours): {hills['nodesWithoutDem']}",
+        f"- Edges with a bridge or tunnel stretch (interpolated): {hills['bridgeOrTunnelEdges']}",
+        f"- Edges with |end-to-end grade| > 10%: {hills['edgesOver10PercentShare']:.1%}",
+        f"- Total climb (the rises of every street, both directions): {hills['totalClimbM'] / 1000:.1f} km",
+    ]
+
     budgets = check_budgets(OUT_DIR)
     lines += ["", "## Asset sizes vs. budgets", "", "| Asset | Raw bytes | Gzip bytes | Budget | OK |", "|---|---|---|---|---|"]
     lines += [

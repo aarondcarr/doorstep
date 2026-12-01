@@ -33,6 +33,15 @@ export function minutesText(seconds: number): string {
   return minutes === 0 ? '<1' : String(minutes);
 }
 
+/** Below this a walk's climb is not worth a number. */
+export const MIN_CLIMB_METERS = 2;
+
+/** Whole metres of climb and descent; null where too little to mention. */
+export function climbFigures(ascentMeters: number, descentMeters: number) {
+  const figure = (meters: number) => (meters < MIN_CLIMB_METERS ? null : Math.round(meters));
+  return { climb: figure(ascentMeters), descent: figure(descentMeters) };
+}
+
 export function paceText(pace: PaceName): string {
   const mph = (PACES[pace] * 2.23694).toFixed(1);
   return `a ${pace} pace (${mph} mph)`;

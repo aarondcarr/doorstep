@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app/App';
 import type { MapProps } from '../src/app/mapProps';
 import { ERRANDS_STORAGE } from '../src/app/prefs';
+import { PlaceDetail } from '../src/app/PlaceDetail';
 import { buildTable } from '../src/app/table';
 import type { Backend, ErrandNearest, OriginRoute, PlaceOption } from '../src/app/types';
 import type { ErrandKey } from '../src/core/errandKeys';
@@ -13,7 +14,7 @@ import type { SearchResult } from '../src/core/search';
 import { decodeState } from '../src/core/url';
 
 const option = (name: string, minutes: number): PlaceOption => ({
-  id: name, name, lon: -122.4, lat: 37.76, seconds: minutes * 60, path: [],
+  id: name, name, lon: -122.4, lat: 37.76, seconds: minutes * 60, ascentMeters: 0, descentMeters: 0, path: [],
   category: 'grocery_store', address: null, sources: ['synthetic'], confidence: 0.9,
 });
 
@@ -477,5 +478,32 @@ describe('remembered errands and the address bar', () => {
     expect(window.location.pathname).toBe('/doorstep/');
     expect(window.location.search).toContain('stairs=avoid');
     expect(window.location.hash).toBe('#about');
+  });
+});
+
+describe('climb in the place details', () => {
+  const show = (ascentMeters: number, descentMeters: number) => {
+    render(
+      <PlaceDetail
+        id="d" errand="grocery" column={0} countWithin10={1} onClose={() => {}}
+        option={{ ...option('g', 5), ascentMeters, descentMeters }}
+      />,
+    );
+    return screen.getByRole('region', { name: 'Selected place' }).querySelector('.hills')!;
+  };
+
+  it('writes the climb and descent in words, with the arrows hidden from screen readers', () => {
+    const hills = show(44.6, 30.2);
+    expect(hills.textContent).toBe('↑ 45 m climb, ↓ 30 m descent');
+    const arrows = [...hills.querySelectorAll('[aria-hidden="true"]')].map((el) => el.textContent?.trim());
+    expect(arrows).toEqual(['↑', '↓']);
+  });
+
+  it('shows only the side that is there, and says flat when both are under 2 m', () => {
+    expect(show(12, 1).textContent).toBe('↑ 12 m climb');
+    cleanup();
+    expect(show(0, 8).textContent).toBe('↓ 8 m descent');
+    cleanup();
+    expect(show(1.9, 0.4).textContent).toBe('Flat walk: under 2 m of climb or descent');
   });
 });

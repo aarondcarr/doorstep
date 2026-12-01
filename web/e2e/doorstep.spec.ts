@@ -63,11 +63,24 @@ test('4. Avoid stairs lengthens the walk at the Filbert Steps, and off restores 
   await page.goto(STAIRS_URL);
   await settled(page);
   const stairs = page.getByRole('switch', { name: 'Avoid stairs' });
-  expect(await minutes(page, 'gym')).toEqual(['3']);
+  expect(await minutes(page, 'gym')).toEqual(['5']);
   await stairs.check();
-  await expect.poll(() => minutes(page, 'gym')).toEqual(['10']);
+  await expect.poll(() => minutes(page, 'gym')).toEqual(['12']);
   await stairs.uncheck();
-  await expect.poll(() => minutes(page, 'gym')).toEqual(['3']);
+  await expect.poll(() => minutes(page, 'gym')).toEqual(['5']);
+});
+
+test('4b. The details say how much climb is on the walk', async ({ page }) => {
+  await page.goto(STAIRS_URL);
+  await settled(page);
+  await page.getByRole('button', { name: /^Gym from A/ }).click();
+  const detail = page.getByRole('region', { name: 'Selected place' });
+  // Words, not just an arrow: a screen reader reads "12 m climb".
+  await expect(detail.locator('.hills')).toContainText(/\d+ m (climb|descent)/);
+  await expect(detail.locator('.hills [aria-hidden="true"]').first()).toHaveText(/[↑↓]/);
+  // The climb itself, on a walk that goes up.
+  await page.getByRole('button', { name: /^Pharmacy from A/ }).click();
+  await expect(detail.locator('.hills')).toContainText(/\d+ m climb/);
 });
 
 test('5. Reloading the URL reproduces the same table', async ({ page }) => {

@@ -13,8 +13,8 @@ Header (32 bytes):
 
 | Offset | Type | Field |
 |---|---|---|
-| 0 | 4 bytes | magic `DSG1` |
-| 4 | u32 | version = 1 |
+| 0 | 4 bytes | magic `DSG2` |
+| 4 | u32 | version = 2 |
 | 8 | u32 | N, node count |
 | 12 | u32 | H, half-edge count |
 | 16 | u32 | E, undirected edge count |
@@ -33,8 +33,36 @@ Body, in order. Every section starts on a 4-byte boundary (zero padded).
 | meters (length along the real geometry) | f32 | H |
 | edgeId (shared by both half-edges of one edge) | u32 | H |
 | flags (bit0 = steps) | u8 | H, padded |
+| factor: walking cost of this half-edge relative to flat ground, x1000 | u16 | H, padded |
+| ascent: climb walking this half-edge's way, in decimetres | u16 | H, padded |
 | edge name id, indexed by edgeId | u16 | E, padded |
 | names, UTF-8, joined with `\n` | bytes | B |
+
+### Hills (new in `DSG2`; `DSG1` had no factor or ascent sections)
+
+Both new sections are **per half-edge**, so they know which way you walk. Each
+half-edge's walking cost in "flat metres" is `meters * factor / 1000`; routing
+divides it by the pace, so Relaxed, Typical and Brisk still work. A factor of
+1000 is flat ground, where the cost is exactly the length.
+
+- **factor**: the length-weighted mean of Tobler's hiking function over samples
+  about 10 m apart along the street, relative to flat ground:
+  `f(S) = exp(3.5 * (|S + 0.05| - 0.05))`, with the slope `S` (rise over run)
+  clamped to +/-0.5. `f(0) = 1`, a gentle downhill (`S = -0.05`) is the fastest
+  (0.84), steep downhill and any uphill are slower. Stored as u16 (a street can
+  cost up to `f(0.5) = 5.75` times its length, 5,750, well inside u16).
+- **ascent**: the sum of the rises walking that way, in decimetres (capped at
+  6,553.5 m, never reached by one edge). The elevation profile is lightly
+  smoothed (a (1, 2, 1)/4 filter, ends fixed) and wiggles under 0.5 m are
+  ignored, so DEM noise does not invent climb. Descent walking one way is the
+  ascent walking the other, so it is not stored.
+- Which half-edge runs which way: for an edge between `edgeFrom` (lower node) and
+  `edgeTo`, the half-edge in `edgeFrom`'s list is the forward one. A self-loop's
+  two half-edges sit together in the node's list; the first is forward.
+- Elevation is the USGS 3DEP 1/3 arc-second DEM (about 10 m), sampled bilinearly.
+  Stretches flagged bridge or tunnel by Overture's `road_flags` are not on the
+  ground, so their elevation is interpolated between the heights where the
+  structure starts and ends instead.
 
 ## edges-geom.bin
 

@@ -1,6 +1,6 @@
 /** What is known about the tapped place, shown under its row of the table. */
 import type { ErrandKey } from '../core/errandKeys';
-import { ERRAND_LABELS, minutesText } from './format';
+import { climbFigures, ERRAND_LABELS, minutesText } from './format';
 import { Icon } from './icons';
 import { letter, type Cell } from './table';
 import type { PlaceOption } from './types';
@@ -12,6 +12,32 @@ interface Props {
   option: PlaceOption;
   countWithin10: Cell['countWithin10'];
   onClose(byKeyboard: boolean): void;
+}
+
+/** The hills on the way there. The words carry the meaning; arrows are decoration. */
+function Hills({ ascentMeters, descentMeters }: Pick<PlaceOption, 'ascentMeters' | 'descentMeters'>) {
+  const { climb, descent } = climbFigures(ascentMeters, descentMeters);
+  const arrow = (glyph: string) => <span aria-hidden="true">{glyph} </span>;
+  return (
+    <p className="hills">
+      {climb === null && descent === null && 'Flat walk: under 2 m of climb or descent'}
+      {climb !== null && (
+        <span>
+          {arrow('↑')}
+          {climb} m climb
+        </span>
+      )}
+      {descent !== null && (
+        <>
+          {climb !== null && ', '}
+          <span>
+            {arrow('↓')}
+            {descent} m descent
+          </span>
+        </>
+      )}
+    </p>
+  );
 }
 
 export function PlaceDetail({ id, errand, column, option, countWithin10, onClose }: Props) {
@@ -32,6 +58,7 @@ export function PlaceDetail({ id, errand, column, option, countWithin10, onClose
         {ERRAND_LABELS[errand]}, {minutesText(option.seconds)} min from {letter(column)} · {countWithin10} within
         10 min
       </p>
+      <Hills ascentMeters={option.ascentMeters} descentMeters={option.descentMeters} />
       <dl>
         <dt>Overture category</dt>
         <dd>{option.category.replaceAll('_', ' ')}</dd>

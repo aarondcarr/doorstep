@@ -15,6 +15,9 @@ export interface PlaceOption {
   lon: number;
   lat: number;
   seconds: number;
+  /** Climb and descent along that walk. */
+  ascentMeters: number;
+  descentMeters: number;
   /** The walk from the origin's street point to this place. */
   path: LonLat[];
   category: string;

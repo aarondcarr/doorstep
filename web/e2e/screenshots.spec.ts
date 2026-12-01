@@ -52,8 +52,8 @@ test('stairs off and on', async ({ page }) => {
   await page.goto(STAIRS_URL);
   await settled(page);
   for (const [name, avoid, expected] of [
-    ['stairs-off', false, '3'],
-    ['stairs-on', true, '10'],
+    ['stairs-off', false, '5'],
+    ['stairs-on', true, '12'],
   ] as const) {
     await page.getByRole('switch', { name: 'Avoid stairs' }).setChecked(avoid);
     await expect.poll(() => minutes(page, 'gym')).toEqual([expected]);
