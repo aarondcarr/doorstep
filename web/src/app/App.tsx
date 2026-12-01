@@ -6,6 +6,7 @@ import { encodeState, MAX_ORIGINS, type AppState, type Origin } from '../core/ur
 import { CompareTable, type CellRef } from './CompareTable';
 import { EXAMPLES } from './examples';
 import { ERRAND_LABELS, minutesText, paceText, PACE_LABELS } from './format';
+import { Icon } from './icons';
 import type { MapProps } from './mapProps';
 import { initialState, saveErrands } from './prefs';
 import { SearchBox } from './SearchBox';
@@ -266,9 +267,13 @@ export function App({ createBackend, MapView }: Props) {
 
         <SearchBox search={search} onPick={pickMatch} full={origins.length >= MAX_ORIGINS} count={origins.length} />
 
+        <p className="notice" role="alert">
+          {notice}
+        </p>
+
         {origins.length === 0 && (
           <section className="empty">
-            <button type="button" className="primary" onClick={tryExample} disabled={!backend}>
+            <button type="button" className="primary" onClick={tryExample} disabled={!backend || network.status === 'failed'}>
               Try an example
             </button>
             <p>
@@ -278,15 +283,12 @@ export function App({ createBackend, MapView }: Props) {
           </section>
         )}
 
-        <p className="notice" role="alert">
-          {notice}
-        </p>
-
         {network.status === 'failed' ? (
           <div className="failure" role="alert">
             <p>
-              <strong>The walking network did not load.</strong> {network.message}
+              <strong>The walking network did not load.</strong> Check your connection, then retry.
             </p>
+            <p className="hint">Details: {network.message}</p>
             <button type="button" className="primary" onClick={() => setAttempt((n) => n + 1)}>
               Retry
             </button>
@@ -317,7 +319,7 @@ export function App({ createBackend, MapView }: Props) {
                     aria-label={`Remove ${letter(column)}, ${origin.label}`}
                     onClick={() => remove(column)}
                   >
-                    ×
+                    <Icon name="close" />
                   </button>
                 </li>
               ))}
@@ -367,8 +369,15 @@ export function App({ createBackend, MapView }: Props) {
               />
             )}
             <p className="hint">
-              Tap a time to draw the walk. Wrong place? Tap ↻ for the next nearest.
-              {origins.length > 1 && ' ★ marks the closest in each row.'}
+              Tap a time to draw the walk and see the place below. Wrong place? Tap <Icon name="next" />
+              <span className="sr-only">the circular arrow</span> for the next nearest.
+              {origins.length > 1 && (
+                <>
+                  {' '}
+                  <Icon name="star" />
+                  <span className="sr-only">A star</span> marks the closest in each row.
+                </>
+              )}
             </p>
 
             {selected && detail?.option && (
@@ -380,7 +389,7 @@ export function App({ createBackend, MapView }: Props) {
                   // detail is 0 when Enter or Space pressed the button.
                   onClick={(event) => closeDetail(event.detail === 0)}
                 >
-                  ×
+                  <Icon name="close" />
                 </button>
                 <h3>{detail.option.name}</h3>
                 <p>
@@ -443,7 +452,7 @@ export function App({ createBackend, MapView }: Props) {
         </footer>
       </main>
 
-      <div className="map-area">
+      <section className="map-area" aria-label="Map view">
         <MapView
           origins={origins}
           focus={shown}
@@ -467,7 +476,7 @@ export function App({ createBackend, MapView }: Props) {
             </button>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

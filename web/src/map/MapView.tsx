@@ -13,6 +13,8 @@ type Library = Awaited<ReturnType<typeof import('./maplibre').loadMapLibre>>;
 
 const SF: LonLat = [-122.4376, 37.7605];
 const BAND_LABELS = ['0–5', '5–10', '10–15'];
+/** Roughly what the tiles cover. A point outside it would frame blank paper. */
+const inView = ([lon, lat]: LonLat) => lon > -122.54 && lon < -122.34 && lat > 37.69 && lat < 37.85;
 
 const lines = (features: { coordinates: LonLat[][]; band?: number }[]) => ({
   type: 'FeatureCollection' as const,
@@ -28,6 +30,8 @@ export function MapView({ origins, focus, recenter, walkshed, path, destination,
   const wrapper = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState<{ map: MapLibre; library: Library } | null>(null);
   const [broken, setBroken] = useState(false);
+  /** Set once the first tiles are on screen. */
+  const [drawn, setDrawn] = useState(false);
   const pick = useRef(onPick);
   pick.current = onPick;
   const choose = useRef(onFocus);
@@ -52,6 +56,7 @@ export function MapView({ origins, focus, recenter, walkshed, path, destination,
         created.on('dataloading', () => settle(false));
         created.on('movestart', () => settle(false));
         created.on('idle', () => settle(true));
+        created.once('idle', () => setDrawn(true));
         created.on('click', (event) => pick.current([event.lngLat.lng, event.lngLat.lat]));
         created.once('style.load', () => setReady({ map: created, library }));
       },
@@ -83,7 +88,8 @@ export function MapView({ origins, focus, recenter, walkshed, path, destination,
       });
       return library.createMarker(pin, [origin.lon, origin.lat], map);
     });
-    const points = originList.current.map((o): LonLat => [o.lon, o.lat]);
+    // A link from elsewhere is refused once routed; do not fly there meanwhile.
+    const points = originList.current.map((o): LonLat => [o.lon, o.lat]).filter(inView);
     if (points.length === 1) map.easeTo({ center: points[0], zoom: 14.2, duration: 0 });
     else if (points.length > 1) library.fit(map, points, 13.5);
     return () => markers.forEach((marker) => marker.remove());
@@ -143,9 +149,12 @@ export function MapView({ origins, focus, recenter, walkshed, path, destination,
     <div className="map" ref={wrapper} data-idle="false" data-path={path ? 'true' : undefined}>
       <div ref={element} className="map-canvas" role="region" aria-label="Map. Tap a spot to add it as an address." />
       {broken && <p className="map-broken">The map could not start. The walking times still work.</p>}
+      {!drawn && !broken && <p className="map-wait">Map still loading…</p>}
       {walkshed && (
         <div className="legend">
-          <span>Walk from {letter(focus)}, min</span>
+          <span>
+            Walk from <b className={`origin-${focus}`}>{letter(focus)}</b>, min
+          </span>
           {BAND_COLORS.map((color, band) => (
             <span key={color} className="key">
               <i style={{ background: color }} />

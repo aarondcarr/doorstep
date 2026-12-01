@@ -8,6 +8,14 @@
   --best: #fdf0c2;
   --best-edge: #8a6100;
   --danger: #9b1c1c;
+  --control-line: #737d79;
+  /* The tapped walk: its cell, path and destination. Matches map/style.ts. */
+  --walk: #d6246e;
+  /* Type: label, small, body, summary. Minutes are larger than all. */
+  --text-label: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-body: 0.875rem;
+  --text-summary: 1.25rem;
   --origin-a: #1a5fb4;
   --origin-b: #a8430a;
   --origin-c: #6b2fa0;
@@ -53,6 +61,47 @@ button:disabled {
 
 a {
   color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent);
+  color: #fff;
+}
+
+input {
+  caret-color: var(--accent);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+.icon {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-star {
+  fill: currentColor;
+  stroke-width: 1;
+}
+
+@media (hover: hover) {
+  button:not(:disabled, .primary, .pin, [aria-pressed='true']):hover {
+    background-color: var(--wash);
+  }
+  .primary:not(:disabled):hover {
+    background-color: #0a466b;
+  }
 }
 
 .sr-only {
@@ -78,7 +127,9 @@ a {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 12px 12px 24px;
+  /* Also where the table's letters stick, so keep the two together. */
+  --pad-top: 12px;
+  padding: var(--pad-top) 12px 24px;
 }
 
 .map-area {
@@ -106,7 +157,8 @@ a {
   }
   .panel {
     flex: 0 0 500px;
-    padding: 14px 20px 32px;
+    --pad-top: 14px;
+    padding: var(--pad-top) 20px 32px;
     border-right: 1px solid var(--line);
   }
   .map-area {
@@ -144,7 +196,7 @@ h1 {
 .search input {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #737d79;
+  border: 1px solid var(--control-line);
   border-radius: var(--radius);
   background: var(--paper);
   font-size: 16px;
@@ -187,7 +239,7 @@ h1 {
 }
 
 .tag {
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   align-self: center;
 }
 
@@ -195,7 +247,7 @@ h1 {
 .notice,
 .loading {
   margin: 6px 0;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
   color: var(--muted);
 }
 
@@ -218,7 +270,7 @@ h1 {
 .hint,
 .honesty {
   color: var(--muted);
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
 }
 
 .primary {
@@ -256,7 +308,7 @@ h1 {
   border-radius: 50%;
   background: var(--origin);
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   font-weight: 700;
 }
 
@@ -297,23 +349,26 @@ h1 {
   gap: 5px;
   padding: 4px 2px 4px 5px;
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   line-height: 1.2;
 }
 
 .origin-name > span:last-child {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
+  min-width: 0;
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .remove {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 26px;
   padding: 0;
-  font-size: 1.125rem;
 }
 
 /* Settings */
@@ -335,7 +390,7 @@ h1 {
 
 .settings .hint {
   grid-area: hint;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 
 .switch {
@@ -352,7 +407,7 @@ h1 {
   height: 24px;
   margin: 0;
   border-radius: 12px;
-  background: #737d79;
+  background: var(--control-line);
   cursor: pointer;
   position: relative;
 }
@@ -398,9 +453,9 @@ h1 {
   display: block;
   text-align: center;
   padding: 4px 2px;
-  border: 1px solid #737d79;
+  border: 1px solid var(--control-line);
   margin-left: -1px;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
 }
 
 .pace label:first-child span {
@@ -423,9 +478,10 @@ h1 {
 
 /* Comparison table */
 .summary {
-  font-size: 1rem;
-  line-height: 1.3;
-  margin: 0 0 4px;
+  font-size: var(--text-summary);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin: 12px 0 4px;
 }
 
 .compare {
@@ -436,7 +492,7 @@ h1 {
 
 .compare thead th:first-child {
   width: 90px;
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   font-weight: 400;
   color: var(--muted);
   text-align: left;
@@ -453,13 +509,28 @@ h1 {
   border-bottom: 3px solid transparent;
 }
 
+/* The letters stay in sight however far down the errands go. */
+.compare thead th {
+  position: sticky;
+  z-index: 2;
+  top: calc(-1 * var(--pad-top));
+  background: var(--paper);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+/* Scrolling to a row or focusing a cell must not hide it under those letters. */
+.compare tbody tr,
+.compare tbody button {
+  scroll-margin-top: 52px;
+}
+
 .column-head[aria-pressed='true'] {
   border-bottom-color: var(--origin);
 }
 
 .compare tbody th {
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   overflow-wrap: anywhere;
 }
 
@@ -481,7 +552,7 @@ h1 {
 
 .compare td.best {
   background: var(--best);
-  box-shadow: inset 0 0 0 2px var(--best-edge);
+  box-shadow: inset 0 0 0 1px var(--best-edge);
 }
 
 .cell {
@@ -497,8 +568,8 @@ h1 {
 }
 
 .cell[aria-pressed='true'] {
-  border-color: #d6246e;
-  box-shadow: inset 0 0 0 1px #d6246e;
+  border-color: var(--walk);
+  box-shadow: inset 0 0 0 1px var(--walk);
 }
 
 .minutes {
@@ -510,16 +581,19 @@ h1 {
 
 .best-mark {
   color: var(--best-edge);
-  font-size: 0.8125rem;
+  font-size: var(--text-label);
 }
 
 .place,
 .rank,
 .count {
   width: 100%;
-  font-size: 0.75rem;
+  min-width: 0;
+  font-size: var(--text-label);
   line-height: 1.2;
+  /* Names break between words, or hyphenate, before they break anywhere. */
   overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 .place {
@@ -552,7 +626,7 @@ h1 {
 
 .none {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   color: var(--muted);
   padding: 8px 0;
 }
@@ -578,10 +652,15 @@ h1 {
   }
 }
 
+.recover {
+  display: block;
+  margin-top: 6px;
+}
+
 .compare td.blocked {
   vertical-align: middle;
   padding: 8px 4px;
-  font-size: 0.8125rem;
+  font-size: var(--text-small);
   color: var(--muted);
 }
 
@@ -593,7 +672,7 @@ h1 {
   padding: 0;
   border: 0;
   background: transparent;
-  font-size: 1.375rem;
+  font-size: 1.125rem;
 }
 
 .detail {
@@ -601,7 +680,15 @@ h1 {
   padding: 10px 12px;
   background: var(--wash);
   border-radius: var(--radius);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
+}
+
+.detail h3 {
+  font-size: 1rem;
+}
+
+.detail dd {
+  overflow-wrap: anywhere;
 }
 
 .detail h3,
@@ -628,7 +715,7 @@ h1 {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
 }
 
 .errands {
@@ -650,7 +737,7 @@ h1 {
 
 .chips button {
   border-radius: 999px;
-  font-size: 0.875rem;
+  font-size: var(--text-body);
 }
 
 .chips button[aria-pressed='true'] {
@@ -661,11 +748,42 @@ h1 {
 
 footer {
   border-top: 1px solid var(--line);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
   color: var(--muted);
 }
 
 /* Map overlays */
+.legend b {
+  display: inline-grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--origin);
+  color: #fff;
+}
+
+/* Only worth saying when the tiles are slow. */
+.map-wait {
+  position: absolute;
+  left: 8px;
+  bottom: 48px;
+  margin: 0;
+  padding: 5px 9px;
+  background: var(--paper);
+  border-radius: var(--radius);
+  font-size: var(--text-label);
+  color: var(--muted);
+  visibility: hidden;
+  animation: appear 0s 2s forwards;
+}
+
+@keyframes appear {
+  to {
+    visibility: visible;
+  }
+}
+
 .confirm {
   position: absolute;
   z-index: 3;
@@ -684,7 +802,7 @@ footer {
   border: 1px solid var(--line);
   border-radius: var(--radius);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
-  font-size: 0.875rem;
+  font-size: var(--text-body);
 }
 
 .confirm p {
@@ -726,7 +844,7 @@ footer {
   height: 16px;
   border-radius: 50%;
   background: #fff;
-  border: 5px solid #d6246e;
+  border: 5px solid var(--walk);
 }
 
 .legend {
@@ -740,7 +858,7 @@ footer {
   padding: 5px 9px;
   background: rgb(255 255 255 / 0.93);
   border-radius: var(--radius);
-  font-size: 0.75rem;
+  font-size: var(--text-label);
 }
 
 .key {
@@ -766,10 +884,22 @@ footer {
 /* On phones the comparison needs the room. */
 @media (max-width: 1023px) {
   .panel.comparing {
-    padding-top: 8px;
+    --pad-top: 8px;
   }
   .comparing h1 {
-    font-size: 1.125rem;
+    font-size: 1rem;
+  }
+  /* The numbers need the height more than the map does. */
+  .app:has(> .comparing) .map-area {
+    height: 34dvh;
+  }
+  .comparing .settings {
+    margin-block: 6px 0;
+    padding-block: 5px;
+  }
+  .comparing .summary {
+    margin-top: 6px;
+    margin-bottom: 0;
   }
   .comparing .tagline,
   .comparing .full-hint {
@@ -791,10 +921,36 @@ footer {
 /* Fingers need bigger targets than a mouse does. */
 @media (pointer: coarse) {
   .pace span {
-    padding-block: 9px;
+    display: grid;
+    place-content: center;
+    min-height: 44px;
+  }
+  .switch,
+  .errands summary,
+  .share button,
+  .chips button,
+  .column-head,
+  .origins li,
+  .search li {
+    min-height: 44px;
+  }
+  .errands summary {
+    padding-block: 11px;
+  }
+  .search li,
+  .column-head {
+    align-items: center;
   }
   .remove {
-    width: 28px;
+    width: 32px;
+  }
+  .map .maplibregl-ctrl-group button {
+    width: 40px;
+    height: 40px;
+  }
+  .compare tbody tr,
+  .compare tbody button {
+    scroll-margin-top: 60px;
   }
 }
 
@@ -808,6 +964,10 @@ footer {
     height: 44px;
     margin: 0 auto;
     font-size: 1.125rem;
+  }
+  /* Equal name height, so the buttons under three columns line up. */
+  .compare.columns-3 .place {
+    min-height: 2.4em;
   }
 }
 
@@ -831,14 +991,76 @@ footer {
   .origins .badge {
     width: 18px;
     height: 18px;
-    font-size: 0.75rem;
+    font-size: var(--text-label);
   }
   .origin-name {
     gap: 3px;
     padding-left: 3px;
-    font-size: 0.75rem;
+    font-size: var(--text-label);
   }
   .origins .remove {
     width: 24px;
+  }
+}
+
+@media (max-width: 359px) {
+  .origins .badge {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* The narrowest phones: give the three columns a little more. */
+@media (max-width: 359px) {
+  .compare thead th:first-child {
+    width: 78px;
+  }
+  .compare tbody th {
+    font-size: var(--text-label);
+  }
+}
+
+/* A phone on its side has no height to stack in: numbers and map sit side by side. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 1023px) {
+  .app {
+    flex-direction: row;
+  }
+  .panel {
+    flex: 0 0 min(56%, 480px);
+    padding-left: max(12px, env(safe-area-inset-left));
+    border-right: 1px solid var(--line);
+  }
+  .app > .map-area,
+  .app:has(> .comparing) > .map-area {
+    flex: 1;
+    height: auto;
+    min-width: 0;
+  }
+  .map {
+    border: 0;
+  }
+}
+
+/* Short transitions that confirm a change; none if motion is unwanted. */
+@media (prefers-reduced-motion: no-preference) {
+  button,
+  .pace span,
+  .switch input {
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+  .switch input::after {
+    transition: left 160ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .detail,
+  .confirm {
+    animation: rise 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes rise {
+  from {
+    translate: 0 6px;
   }
 }

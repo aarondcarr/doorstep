@@ -2,6 +2,7 @@
 import type { Origin } from '../core/url';
 import type { ErrandKey } from '../core/errandKeys';
 import { ERRAND_LABELS, minutesText } from './format';
+import { Icon } from './icons';
 import { letter, NO_STEP_FREE, type Cell, type Table } from './table';
 
 export interface CellRef {
@@ -72,6 +73,7 @@ export function CompareTable(props: Props) {
                   <td key={column} className="blocked" rowSpan={table.rows.length}>
                     <span className="sr-only">{letter(column)}: </span>
                     {NO_STEP_FREE}
+                    <span className="recover">Turn off Avoid stairs to see times.</span>
                   </td>
                 ) : null;
               }
@@ -97,7 +99,7 @@ export function CompareTable(props: Props) {
                         <span className="sr-only"> min,{best && ' closest,'} </span>
                         {best && (
                           <span className="best-mark" aria-hidden="true">
-                            ★
+                            <Icon name="star" />
                           </span>
                         )}
                         <span className="place">{option.name}</span>
@@ -119,7 +121,7 @@ export function CompareTable(props: Props) {
                           <span className="sr-only">
                             {cell.index + 1} of {cell.total}
                           </span>
-                          <span aria-hidden="true">↻</span>
+                          <Icon name="next" />
                         </button>
                       )}
                     </>

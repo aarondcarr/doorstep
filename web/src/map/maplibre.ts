@@ -21,7 +21,8 @@ export async function loadMapLibre() {
     for (const point of points) bounds.extend(point);
     return bounds;
   };
-  const padding = (map: Map) => Math.min(60, map.getContainer().clientHeight / 6);
+  // A fifth of a short map, so a pin at the edge of the walk clears the legend.
+  const padding = (map: Map) => Math.min(60, map.getContainer().clientHeight / 5);
 
   return {
     createMap(container: HTMLElement, center: LonLat): Map {
