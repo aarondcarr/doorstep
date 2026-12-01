@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-subpath/
+.vercel/
+data/raw/
+*.parquet
+.env*
+playwright-report/
+test-results/
+__pycache__/
+.venv/
+web/public/data/
+CLI-RESULT.md
+web/public/tiles/

@@ -1,0 +1,27 @@
+{
+  "street": [
+    ["43rd Avenue", "43RD AVE"],
+    ["43RD AVE", "43RD AVE"],
+    ["20th street", "20TH ST"],
+    ["20 St", "20TH ST"],
+    ["03RD ST", "3RD ST"],
+    ["11 Ave", "11TH AVE"],
+    ["22 Street", "22ND ST"],
+    ["Fillmore St.", "FILLMORE ST"],
+    ["Dr. Carlton B. Goodlett Place", "DR CARLTON B GOODLETT PL"],
+    ["Doctor Carlton B Goodlett Pl", "DR CARLTON B GOODLETT PL"],
+    ["John F Kennedy Drive", "JOHN F KENNEDY DR"],
+    ["Geary Boulevard", "GEARY BLVD"],
+    ["O'Farrell Street", "OFARRELL ST"],
+    ["The Embarcadero", "THE EMBARCADERO"],
+    ["  mission   street ", "MISSION ST"],
+    ["Avenue B", "AVENUE B"]
+  ],
+  "name": [
+    ["Ferry Building", "FERRY BUILDING"],
+    ["The Ferry Building", "FERRY BUILDING"],
+    ["Café Réveille", "CAFE REVEILLE"],
+    ["Bi-Rite Market & Creamery", "BI RITE MARKET AND CREAMERY"],
+    ["Peet's Coffee", "PEETS COFFEE"]
+  ]
+}

@@ -1,0 +1,1 @@
+{"parks":[{"id":"p1","name":"Test Park","errand":"park","lon":-122.398,"lat":37.762,"nodes":[2,3],"snapMeters":0.0,"sources":["synthetic"]},{"id":"p2","name":"Test Playground","errand":"playground","lon":-122.398,"lat":37.762,"nodes":[2],"snapMeters":26.0,"sources":["synthetic"]}]}
